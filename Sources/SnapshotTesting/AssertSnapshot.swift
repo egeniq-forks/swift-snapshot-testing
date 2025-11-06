@@ -89,6 +89,7 @@ public var __record: SnapshotTestingConfiguration.Record = {
 ///   - name: An optional description of the snapshot.
 ///   - recording: Whether or not to record a new reference.
 ///   - timeout: The amount of time a snapshot must be generated in.
+///   - autoRecord: when the test fails it will override the original but still throw the error
 ///   - fileID: The file ID in which failure occurred. Defaults to the file ID of the test case in
 ///     which this function was called.
 ///   - file: The file in which failure occurred. Defaults to the file path of the test case in
@@ -105,6 +106,7 @@ public func assertSnapshot<Value, Format>(
   named name: String? = nil,
   record recording: Bool? = nil,
   timeout: TimeInterval = 5,
+  autoRecord: Bool = true,
   fileID: StaticString = #fileID,
   file filePath: StaticString = #filePath,
   testName: String = #function,
@@ -117,6 +119,7 @@ public func assertSnapshot<Value, Format>(
     named: name,
     record: recording,
     timeout: timeout,
+    autoRecord: autoRecord,
     fileID: fileID,
     file: filePath,
     testName: testName,
@@ -141,6 +144,7 @@ public func assertSnapshot<Value, Format>(
 ///     comparing values.
 ///   - recording: Whether or not to record a new reference.
 ///   - timeout: The amount of time a snapshot must be generated in.
+///   - autoRecord: when the test fails it will override the original but still throw the error
 ///   - fileID: The file ID in which failure occurred. Defaults to the file ID of the test case in
 ///     which this function was called.
 ///   - file: The file in which failure occurred. Defaults to the file path of the test case in
@@ -156,6 +160,7 @@ public func assertSnapshots<Value, Format>(
   as strategies: [String: Snapshotting<Value, Format>],
   record recording: Bool? = nil,
   timeout: TimeInterval = 5,
+  autoRecord: Bool = true,
   fileID: StaticString = #fileID,
   file filePath: StaticString = #filePath,
   testName: String = #function,
@@ -169,6 +174,7 @@ public func assertSnapshots<Value, Format>(
       named: name,
       record: recording,
       timeout: timeout,
+      autoRecord: autoRecord,
       fileID: fileID,
       file: filePath,
       testName: testName,
@@ -185,6 +191,7 @@ public func assertSnapshots<Value, Format>(
 ///   - strategies: An array of strategies for serializing, deserializing, and comparing values.
 ///   - recording: Whether or not to record a new reference.
 ///   - timeout: The amount of time a snapshot must be generated in.
+///   - autoRecord: when the test fails it will override the original but still throw the error
 ///   - fileID: The file ID in which failure occurred. Defaults to the file ID of the test case in
 ///     which this function was called.
 ///   - file: The file in which failure occurred. Defaults to the file path of the test case in
@@ -200,6 +207,7 @@ public func assertSnapshots<Value, Format>(
   as strategies: [Snapshotting<Value, Format>],
   record recording: Bool? = nil,
   timeout: TimeInterval = 5,
+  autoRecord: Bool = true,
   fileID: StaticString = #fileID,
   file filePath: StaticString = #filePath,
   testName: String = #function,
@@ -212,6 +220,7 @@ public func assertSnapshots<Value, Format>(
       as: strategy,
       record: recording,
       timeout: timeout,
+      autoRecord: autoRecord,
       fileID: fileID,
       file: filePath,
       testName: testName,
@@ -265,6 +274,7 @@ public func assertSnapshots<Value, Format>(
 ///     in a directory with the same name as the test file, and that directory will sit inside a
 ///     directory `__Snapshots__` that sits next to your test file.
 ///   - timeout: The amount of time a snapshot must be generated in.
+///   - autoRecord: when the test fails it will override the original but still throw the error
 ///   - file: The file in which failure occurred. Defaults to the file name of the test case in
 ///     which this function was called.
 ///   - testName: The name of the test in which failure occurred. Defaults to the function name of
@@ -279,6 +289,7 @@ public func verifySnapshot<Value, Format>(
   record recording: Bool? = nil,
   snapshotDirectory: String? = nil,
   timeout: TimeInterval = 5,
+  autoRecord: Bool = true,
   fileID: StaticString = #fileID,
   file filePath: StaticString = #file,
   testName: String = #function,
@@ -467,6 +478,10 @@ public func verifySnapshot<Value, Format>(
             }
           }
         #endif
+      }
+      
+      if autoRecord {
+        try snapshotting.diffing.toData(diffable).write(to: snapshotFileUrl)
       }
 
       let diffMessage = (SnapshotTestingConfiguration.current?.diffTool ?? _diffTool)(
